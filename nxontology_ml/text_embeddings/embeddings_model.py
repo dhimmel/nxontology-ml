@@ -22,6 +22,8 @@ from nxontology_ml.gpt_tagger._cache import LazyLSM
 
 DEFAULT_EMBEDDING_MODEL = "michiyasunaga/BioLinkBERT-base"
 EMBEDDING_SIZES: dict[str, int] = {DEFAULT_EMBEDDING_MODEL: 768}
+# The BioLinkBERT tokenizer does not define its limit, so truncation needs an explicit one
+MAX_TOKENS = 512
 _model_poolers: dict[str, str] = {DEFAULT_EMBEDDING_MODEL: "pooler_output"}
 
 
@@ -93,7 +95,11 @@ class AutoModelEmbeddings:
         self._counter[f"{self.__class__.__name__}/CACHE_MISS"] += 1
         # Note: Only works with pytorch return_tensors ATM
         inputs: BatchEncoding = self._lazy_model.tokenizer(
-            text, padding=True, truncation=True, return_tensors="pt"
+            text,
+            padding=True,
+            truncation=True,
+            max_length=MAX_TOKENS,
+            return_tensors="pt",
         )
         outputs: ModelOutput = self._lazy_model.model(**inputs)
         assert hasattr(outputs, self._pooler_attr), (
@@ -117,8 +123,6 @@ class AutoModelEmbeddings:
         """
         Note: pretrained_model_name should be an encoder only model (e.g. BERT)
         """
-        # FIXME: should we add truncation of input??
-
         cache_file = cache_dir / _cache_filename(pretrained_model_name)
         logging.info(f"Caching embeddings into: {cache_file}")
         return cls(
