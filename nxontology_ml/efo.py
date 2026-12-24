@@ -26,10 +26,13 @@ _efo_classification_xref_prefixes = {
     "ncit": "ncit",
     "omim": "omim",
     "omim.ps": "omimps",
-    "orphanet": "orphanet",
+    "orpha": "orphanet",
     "snomedct": "snomedct",
     "umls": "umls",
 }
+
+# Prefixes that Bioregistry has since renamed, for reading older nxontology-data exports
+_renamed_xref_prefixes = {"orphanet": "orpha"}
 
 _cat_feature_names = ["prefix", "is_gwas_trait"]
 _num_feature_names = [
@@ -44,7 +47,8 @@ def _node_xref_cat_features(n: NodeInfo[str]) -> np.ndarray:
 def _node_xref_num_features(n: NodeInfo[str]) -> np.ndarray:
     xref_counts: dict[str, int] = Counter()
     for xref in n.data.get("xrefs") or []:
-        xref_counts[_get_curie_prefix(xref)] += 1
+        prefix = _get_curie_prefix(xref)
+        xref_counts[_renamed_xref_prefixes.get(prefix, prefix)] += 1
     return np.array(
         [xref_counts[prefix] for prefix in _efo_classification_xref_prefixes]
     )
