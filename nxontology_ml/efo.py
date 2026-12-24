@@ -8,7 +8,7 @@ from nxontology_ml.sklearn_transformer import DataFrameFnTransformer
 
 def _get_curie_prefix(curie: str | None) -> str:
     """
-    curie format: "{prefix}:{identifier}"
+    Curie format: "{prefix}:{identifier}"
     """
     assert isinstance(curie, str)
     prefix, _ = curie.split(":", 1)
@@ -37,16 +37,16 @@ _num_feature_names = [
 ]
 
 
-def _node_xref_cat_features(n: NodeInfo[str]) -> np.array:
+def _node_xref_cat_features(n: NodeInfo[str]) -> np.ndarray:
     return np.array([_get_curie_prefix(n.identifier), n.data.get("gwas_trait", False)])
 
 
-def _node_xref_num_features(n: NodeInfo[str]) -> np.array:
+def _node_xref_num_features(n: NodeInfo[str]) -> np.ndarray:
     xref_counts: dict[str, int] = Counter()
     for xref in n.data.get("xrefs") or []:
         xref_counts[_get_curie_prefix(xref)] += 1
     return np.array(
-        [xref_counts[prefix] for prefix in _efo_classification_xref_prefixes.keys()]
+        [xref_counts[prefix] for prefix in _efo_classification_xref_prefixes]
     )
 
 

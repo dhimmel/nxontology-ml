@@ -1,7 +1,5 @@
 from dataclasses import dataclass
-from typing import TypedDict
-
-from typing_extensions import NotRequired
+from typing import NotRequired, TypedDict
 
 
 class ChatCompletionMessage(TypedDict):

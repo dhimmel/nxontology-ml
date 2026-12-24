@@ -2,11 +2,11 @@ import inspect
 from collections.abc import Iterable
 from io import StringIO
 from pathlib import Path
+from typing import Literal
 
 import pandas as pd
 from nxontology.node import NodeInfo
 from pandas._testing import assert_frame_equal
-from pandas._typing import DtypeArg
 
 from nxontology_ml.data import get_efo_otar_slim
 
@@ -37,25 +37,26 @@ def read_test_resource(
 
 def read_test_dataframe(
     p: Path | str,
-    orient: str = "records",
-    dtype: DtypeArg | None = None,
+    orient: Literal["records"] = "records",
+    dtype: bool | None = None,
     caller_path: Path | None = None,
 ) -> pd.DataFrame:
     test_resource = get_test_resource_path(p, _caller_path(caller_path))
     assert test_resource.is_file(), f"Test resources: {test_resource} does not exist."
     # Note: These resources are usually saved with `df.to_json(orient="records")`
-    return pd.read_json(
+    df: pd.DataFrame = pd.read_json(
         StringIO(test_resource.read_text()),
         orient=orient,
         dtype=dtype,
     )
+    return df
 
 
 def assert_frame_equal_to(
     df: pd.DataFrame,
     p: Path | str,
-    orient: str = "records",
-    dtype: DtypeArg | None = None,
+    orient: Literal["records"] = "records",
+    dtype: bool | None = None,
     check_dtype: bool = False,
     caller_path: Path | None = None,
 ) -> None:

@@ -1,5 +1,6 @@
 import json
 from collections import Counter
+from collections.abc import Mapping
 from typing import Any, ParamSpecKwargs
 
 from nxontology_ml.gpt_tagger._cache import _Cache
@@ -13,11 +14,11 @@ from nxontology_ml.gpt_tagger._tiktoken_batcher import _TiktokenBatcher
 from nxontology_ml.tests.utils import read_test_resource
 
 
-def sanitize_json_format(s: str | dict[str, Any]) -> str:
+def sanitize_json_format(s: str | Mapping[str, Any]) -> str:
     """Remove formatting & sort keys"""
     if isinstance(s, str):
         s = json.loads(s)
-    assert isinstance(s, dict)
+    assert isinstance(s, Mapping)
     return json.dumps(dict(sorted(s.items())))
 
 
@@ -28,7 +29,7 @@ def mk_stub_ccm(
 ) -> _ChatCompletionMiddleware:
     if not stub_content:
         stub_payload_json = read_test_resource("precision_payload.json")
-        stub_resp = Response(**json.loads(read_test_resource("precision_resp.json")))  # type: ignore
+        stub_resp = Response(**json.loads(read_test_resource("precision_resp.json")))
         stub_content = {sanitize_json_format(stub_payload_json): stub_resp}
     ccm = _ChatCompletionMiddleware.from_config(config, counter)
     # Remove json formatting
@@ -37,7 +38,7 @@ def mk_stub_ccm(
     def create_fn_stub(**kwargs: ParamSpecKwargs) -> Response:
         return stub_content[sanitize_json_format(kwargs)]
 
-    ccm._create_fn = create_fn_stub  # type: ignore
+    ccm._create_fn = create_fn_stub
     return ccm
 
 

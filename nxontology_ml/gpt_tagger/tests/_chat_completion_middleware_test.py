@@ -2,9 +2,12 @@ import json
 import re
 from collections import Counter
 from copy import copy
+from functools import partial
 from pathlib import Path
 from unittest.mock import Mock
 
+import httpx
+import openai
 import pytest
 from _pytest._py.path import LocalPath
 
@@ -74,12 +77,12 @@ def test_create(tmpdir: LocalPath, precision_config: TaskConfig) -> None:
     config.model_top_p = 2
     config.logs_path = logdir
 
-    stub_payload_json = ChatCompletionsPayload(  # type: ignore
+    stub_payload_json = ChatCompletionsPayload(
         **json.loads(read_test_resource("precision_payload.json"))
     )
     stub_payload_json["temperature"] = 1
     stub_payload_json["top_p"] = 2
-    stub_resp = Response(**json.loads(read_test_resource("precision_resp.json")))  # type: ignore
+    stub_resp = Response(**json.loads(read_test_resource("precision_resp.json")))
     json_request = sanitize_json_format(stub_payload_json)
     stub_content = {json_request: stub_resp}
 
@@ -87,7 +90,7 @@ def test_create(tmpdir: LocalPath, precision_config: TaskConfig) -> None:
     node_to_str = node_to_str_fn(config=config)
     resp = ccm.create(records=(node_to_str(n) for n in get_test_nodes()))
     json_resp = sanitize_json_format(read_test_resource("precision_resp.json"))
-    stub_resp = Response(**json.loads(json_resp))  # type: ignore
+    stub_resp = Response(**json.loads(json_resp))
     assert resp == stub_resp
 
     # Test logs
@@ -107,3 +110,27 @@ def test_from_config(precision_config: TaskConfig) -> None:
     ccm = _ChatCompletionMiddleware.from_config(precision_config)
     assert ccm._partial_payload["model"] == "gpt-3.5-turbo"
     assert ccm._partial_payload["messages"][0]["content"] == "__PLACEHOLDER__"
+
+
+def test_create_with_openai_client(
+    precision_config: TaskConfig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Exercise the real OpenAI client, replacing only the network."""
+    requests: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, text=read_test_resource("precision_resp.json"))
+
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    monkeypatch.setattr(openai, "OpenAI", partial(openai.OpenAI, http_client=client))
+    ccm = _ChatCompletionMiddleware.from_config(precision_config)
+    resp = ccm.create(records=["record"])
+    expected = json.loads(read_test_resource("precision_resp.json"))
+    assert (
+        resp["choices"][0]["message"]["content"]
+        == expected["choices"][0]["message"]["content"]
+    )
+    assert requests[0].url.path == "/v1/chat/completions"
+    assert json.loads(requests[0].content)["model"] == "gpt-3.5-turbo"

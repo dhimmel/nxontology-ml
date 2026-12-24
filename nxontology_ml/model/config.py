@@ -9,7 +9,7 @@ from nxontology_ml.utils import CACHE_DIR, ROOT_DIR
 EXPERIMENT_MODEL_DIR = ROOT_DIR / "data/experiments"
 
 
-class ModelConfig(BaseModel):  # type: ignore[misc]
+class ModelConfig(BaseModel):
     """
     Constants for each experiment (for now):
     - Shuffled inputs

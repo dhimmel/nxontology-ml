@@ -3,7 +3,7 @@ import logging
 import sys
 from collections import Counter
 from collections.abc import Callable, Iterable
-from datetime import datetime
+from datetime import UTC, datetime
 from itertools import islice
 from pathlib import Path
 from typing import Any
@@ -69,9 +69,9 @@ def node_efo_id(node: NodeInfo[NodeT]) -> str:
 
 def efo_id_from_yaml(yaml_record: str, rm_efo_prefix: bool = True) -> str:
     parsed_rec: list[dict[str, str]] = yaml.load(yaml_record, Loader)
-    assert (
-        len(parsed_rec) == 1
-    ), f"Only one record should be parsed, got: {len(parsed_rec)}"
+    assert len(parsed_rec) == 1, (
+        f"Only one record should be parsed, got: {len(parsed_rec)}"
+    )
     key = "id" if rm_efo_prefix else "efo_id"
     return parsed_rec[0][key]
 
@@ -91,7 +91,11 @@ def log_json_if_enabled(
     obj: Any,
 ) -> None:
     if logs_path:
-        file_path = logs_path / dirname / f"{datetime.utcnow().isoformat()}.json"
+        file_path = (
+            logs_path
+            / dirname
+            / f"{datetime.now(UTC).replace(tzinfo=None).isoformat()}.json"
+        )
         file_path.parent.mkdir(parents=True, exist_ok=True)
         logging.debug(f"logging json to {file_path}")
         file_path.write_text(json.dumps(obj, indent=2))

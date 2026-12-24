@@ -23,7 +23,7 @@ def test_chat_completion_precision_it(precision_config: TaskConfig) -> None:
     ccm = _ChatCompletionMiddleware.from_config(precision_config)
     node_to_str = node_to_str_fn(config=precision_config)
     resp = ccm.create(records=(node_to_str(n) for n in get_test_nodes()))
-    expected_resp = Response(**json.loads(read_test_resource("precision_resp.json")))  # type: ignore
+    expected_resp = Response(**json.loads(read_test_resource("precision_resp.json")))
     assert resp["model"] == "gpt-3.5-turbo-0613"
     assert resp["choices"] == expected_resp["choices"]
     assert resp["usage"] == expected_resp["usage"]

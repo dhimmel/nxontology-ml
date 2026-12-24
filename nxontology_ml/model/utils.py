@@ -1,4 +1,5 @@
 import warnings
+from collections.abc import Iterable
 
 import numpy as np
 import scipy
@@ -18,11 +19,11 @@ CLASS_WEIGHTS = CLASS_COUNTS / np.sum(CLASS_COUNTS)
 BIASED_CLASS_WEIGHTS = np.array([0.25, 0.25, 0.5])
 
 
-def biased_sample_weights(y: list[str]) -> np.ndarray:
+def biased_sample_weights(y: Iterable[str]) -> np.ndarray:
     return np.array([BIASED_CLASS_WEIGHTS[label_to_int[lbl]] for lbl in y])
 
 
-def pad(a: np.array, class_weight: np.array, fill_with: float = 0) -> np.array:
+def pad(a: np.ndarray, class_weight: np.ndarray, fill_with: float = 0) -> np.ndarray:
     # If a class is missing form the batch, the weights can be the wrong dim
     return np.pad(
         a,
@@ -102,7 +103,7 @@ class BiasedMaeMetric:
 
         # MAE
         abs_diff_padded = pad(np.abs(one_hot_target - norm_pred), BIASED_CLASS_WEIGHTS)
-        sum_mae = np.sum(np.dot(abs_diff_padded, BIASED_CLASS_WEIGHTS))
+        sum_mae: float = np.sum(np.dot(abs_diff_padded, BIASED_CLASS_WEIGHTS))
         weight_mae = size
         return sum_mae, weight_mae
 

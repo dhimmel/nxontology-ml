@@ -1,8 +1,7 @@
 import numpy as np
 from catboost import CatBoostClassifier, Pool
 from nxontology import NXOntology
-from sklearn.pipeline import make_pipeline
-from transformers import Pipeline
+from sklearn.pipeline import Pipeline, make_pipeline
 
 from nxontology_ml.data import get_efo_otar_slim, read_training_data
 from nxontology_ml.efo import NodeXrefFeatures

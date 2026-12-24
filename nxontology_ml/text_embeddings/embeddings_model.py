@@ -4,6 +4,7 @@ import re
 from collections import Counter
 from hashlib import sha1
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 from nxontology.node import NodeInfo
@@ -38,14 +39,14 @@ class _LazyAutoModel:
     def __init__(
         self,
         pretrained_model_name: str,
-        tokenizer_cls: PreTrainedTokenizerBase = AutoTokenizer,
-        model_cls: PreTrainedModel = AutoModel,
-    ):
+        tokenizer_cls: type[AutoTokenizer] = AutoTokenizer,
+        model_cls: type[AutoModel] = AutoModel,
+    ) -> None:
         self._pretrained_model_name = pretrained_model_name
         self._tokenizer_cls = tokenizer_cls
         self._model_cls = model_cls
-        self._tokenizer = None
-        self._model = None
+        self._tokenizer: PreTrainedTokenizerBase | None = None
+        self._model: PreTrainedModel | None = None
 
     @property
     def tokenizer(self) -> PreTrainedTokenizerBase:
@@ -53,13 +54,13 @@ class _LazyAutoModel:
             self._tokenizer = self._tokenizer_cls.from_pretrained(
                 self._pretrained_model_name
             )
-        return self._tokenizer
+        return cast(PreTrainedTokenizerBase, self._tokenizer)
 
     @property
     def model(self) -> PreTrainedModel:
         if self._model is None:
             self._model = self._model_cls.from_pretrained(self._pretrained_model_name)
-        return self._model
+        return cast(PreTrainedModel, self._model)
 
 
 class AutoModelEmbeddings:
@@ -73,13 +74,13 @@ class AutoModelEmbeddings:
         pooler_attr: str,
         cache: LazyLSM,
         counter: Counter[str],
-    ):
+    ) -> None:
         self._lazy_model = lazy_model
         self._pooler_attr = pooler_attr
         self._cache = cache
         self._counter = counter
 
-    def embed_node(self, node: NodeInfo[str]) -> np.array:
+    def embed_node(self, node: NodeInfo[str]) -> np.ndarray:
         text = f"{node.data['efo_label']}: {node.data['efo_definition']}"
         return self.embed_text(text)
 
@@ -95,9 +96,9 @@ class AutoModelEmbeddings:
             text, padding=True, truncation=True, return_tensors="pt"
         )
         outputs: ModelOutput = self._lazy_model.model(**inputs)
-        assert hasattr(
-            outputs, self._pooler_attr
-        ), f"Model output should have a '{self._pooler_attr}' attribute: {outputs}"
+        assert hasattr(outputs, self._pooler_attr), (
+            f"Model output should have a '{self._pooler_attr}' attribute: {outputs}"
+        )
         tensor = getattr(outputs, self._pooler_attr)
         assert isinstance(tensor, Tensor)
         assert tensor.shape[0] == 1  # Batch size is always 1

@@ -1,102 +1,161 @@
 [build-system]
-requires = ["poetry-core>=1.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["hatchling"]
+build-backend = "hatchling.build"
 
-[tool.poetry]
+[project]
 name = "nxontology_ml"
 version = "0.0.0"
 description = "Machine learning to classify ontology nodes."
-authors = ["Related Sciences Data Team"]
+maintainers = [{name = "Daniel Himmelstein", email = "daniel.himmelstein@gmail.com"}]
+authors = [{name = "Related Sciences Data Team"}]
 readme = "README.md"
-repository = "https://github.com/related-sciences/nxontology-ml"
 license = "Apache-2.0"
-include = ["data/efo_otar_slim_v3.43.0_rs_classification.tsv"]
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "catboost>=1.2.10",
+    "fire>=0.7",
+    "lsm-db>=0.7.3",
+    "numpy>=2",
+    "nxontology>=1",
+    "openai>=3",
+    "pandas>=3",
+    "pydantic>=2",
+    "python-dotenv>=1",
+    "pyyaml>=6",
+    "scikit-learn>=1.7",
+    "scipy>=1.14",
+    "tiktoken>=0.12",
+    "torch>=2.10",
+    "tqdm>=4.66",
+    "transformers>=5",
+    "typing-extensions>=4.12",
+]
 
-[tool.poetry.scripts]
+[project.urls]
+Homepage = "https://github.com/dhimmel/nxontology-ml"
+Source = "https://github.com/dhimmel/nxontology-ml"
+Tracker = "https://github.com/dhimmel/nxontology-ml/issues"
+
+[project.scripts]
 nxontology_ml = "nxontology_ml.commands:cli"
 
-# https://python-poetry.org/docs/versions/
-[tool.poetry.dependencies]
-bioregistry = "^0.10"
-fire = "^0.5"
-ipykernel = "^6.24"
-jupyter = "^1.0"
-nbconvert = "^6.2"
-notebook = "^6.4"
-numpy = "^1.25.1"
-# nxontology = "^0.5.0"
-nxontology = { git = "https://github.com/related-sciences/nxontology.git", rev = "b68411dd7427e303c5f5e389a90185976127c78b" }
-oaklib = "^0.5"
-pandas = "^2.0"
-python = "^3.10"
-pytest-cov = "^4.1.0"
-openai = "^0.27.8"
-python-dotenv = "^1.0.0"
-tiktoken = "^0.4.0"
-lsm-db = "^0.7.0"
-# Bug in catboost==1.2.1: https://github.com/catboost/catboost/issues/2486
-catboost = "1.2.0"
-scikit-learn = "^1.3.0"
-transformers = "^4.32.0"
-torch = [
-    { version = "^2.0.1", markers = "sys_platform != 'linux'", source = "pypi" },
-    # Use different src for linux, see: https://pytorch.org/get-started/locally/
-    { version = "^2.0.1", markers = "sys_platform == 'linux'", source = "pytorch-cpu-src" },
+[dependency-groups]
+dev = [
+    "httpx",
+    "pandas-stubs",
+    "prek>=0.5.12",
+    "pytest>=9.2",
+    "ty==1.5.0",
+    "types-networkx",
+    "types-pyyaml",
+    "types-tqdm",
+]
+# to run the notebooks in experimentation
+notebooks = [
+    "ipykernel",
+    "jupyter",
+    "seaborn",
 ]
 
-[[tool.poetry.source]]
-name = "pytorch-cpu-src"
-url = "https://download.pytorch.org/whl/cpu"
-priority = "explicit"
+[tool.hatch.build.targets.wheel]
+packages = ["nxontology_ml"]
 
-[tool.poetry.group.dev.dependencies]
-pre-commit = "^3.3"
-black = { extras = ["jupyter"], version = "^23.7.0" }
-pytest = "^7.4.0"
-ruff = "^0.0.286"
-seaborn = "^0.12.2"
+# the installed package reads its training labels from this path
+[tool.hatch.build.targets.wheel.force-include]
+"data/efo_otar_slim_v3.43.0_rs_classification.tsv" = "data/efo_otar_slim_v3.43.0_rs_classification.tsv"
+
+[tool.uv.sources]
+# CPU-only builds on Linux
+torch = { index = "pytorch-cpu", marker = "sys_platform == 'linux'" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.pytest]
+strict = true
+testpaths = ["nxontology_ml", "experimentation"]
+python_files = ["*_test.py"]
+filterwarnings = [
+    "error",
+    # catboost runs the custom metric without numba, just slower
+    "ignore:Failed to import numba:UserWarning",
+    "ignore:Can't optimize method:UserWarning",
+    "ignore:FeaturesData is deprecated:UserWarning",
+    # tiny test models do not predict every class
+    "ignore:Precision is ill-defined:sklearn.exceptions.UndefinedMetricWarning",
+]
 
 [tool.ruff]
-target-version = "py310"
-ignore = [
-    "E501", # line-too-long (black should handle)
-]
+extend-exclude = ["*.ipynb"]
+target-version = "py312"
 line-length = 88
+
+[tool.ruff.lint]
 select = [
-    "B", # flake8-bugbear
-    "C", # flake8-comprehensions
-    "C90", # mccabe
-    "E", # pycodestyle errors
-    "F", # pyflakes
-    "I", # isort
-    "UP", # pyupgrade
-    "W", # pycode warnings
+    "ANN",  # annotations on every function
+    "B",  # flake8-bugbear
+    "C",  # flake8-comprehensions
+    "C90",  # mccabe
+    "D202",  # no blank line after a function docstring
+    "D206",  # docstring indented with spaces, not tabs
+    "D207",  # docstring not under-indented
+    "D208",  # docstring not over-indented
+    "D209",  # closing quotes of a multi-line docstring on their own line
+    "D210",  # no whitespace surrounding docstring text
+    "D213",  # summary of a multi-line docstring starts on the second line
+    "D300",  # triple double quotes for docstrings
+    "D301",  # raw docstrings when they contain backslashes
+    "D403",  # docstring first word capitalized
+    "D419",  # no empty docstrings
+    "DTZ",  # timezone-aware datetimes
+    "E",  # pycodestyle errors
+    "EXE",  # shebangs and executable bits
+    "F",  # pyflakes
+    "FURB",  # refurbish and modernize
+    "I",  # isort
+    "ISC",  # implicit string concatenation
+    "PERF401",  # list comprehensions over append loops
+    "PGH",  # pygrep hooks: no blanket type ignores or noqa
+    "PIE",  # unnecessary statements
+    "PLC0415",  # imports at module top level
+    "PLE",  # pylint errors
+    "PLR0402",  # from imports over aliased submodule imports
+    "PLW",  # pylint warnings
+    "PT",  # flake8-pytest-style
+    "PTH",  # pathlib over os.path
+    "RET",  # return statements
+    "RSE",  # raise without unnecessary parentheses
+    "RUF",  # ruff
+    "SIM",  # simplify
+    "TID",  # tidy imports
+    "UP",  # pyupgrade
+    "W",  # pycode warnings
+    "YTT",  # sys.version comparisons
+]
+ignore = [
+    "ANN401",  # explicit Any is allowed, for unvalidated JSON
+    "E501",  # line too long
 ]
 
-[tool.mypy]
-python_version = "3.10"
-strict = true
-pretty = true
-show_error_context = true
-implicit_reexport = true
+# notebooks are records of past experiments
+[tool.ty.src]
+exclude = ["**/*.ipynb"]
 
-[tool.pytest.ini_options]
-addopts = """
-    --color=yes
-    --durations=5
-    --cov=nxontology_ml
-    --cov=experimentation
-    --cov-fail-under=90
-    --cov-report=html
-    --cov-report=term
-"""
+[tool.ty.terminal]
+error-on-warning = true
 
-[tool.coverage.run]
-omit = ["*test*"]
-
-# https://mypy.readthedocs.io/en/stable/config_file.html#using-a-pyproject-toml-file
-[[tool.mypy.overrides]]
-module = [
-    "networkx.*",
-]
-ignore_missing_imports = true
+# Opt-in rules that are off by default.
+[tool.ty.rules]
+blanket-ignore-comment = "error"
+disjoint-cast = "error"
+division-by-zero = "error"
+dynamic-function-decorator-return = "error"
+missing-type-argument = "error"
+possibly-missing-attribute = "error"
+possibly-missing-import = "error"
+possibly-unresolved-reference = "error"
+unsound-return = "error"
+unsupported-dynamic-base = "error"

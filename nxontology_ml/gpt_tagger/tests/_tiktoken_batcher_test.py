@@ -82,6 +82,6 @@ def test_from_config(
         invalid_test_config.prompt_path = prompt_path
         with pytest.raises(
             ValueError,
-            match="The provided prompt has more tokens than the window of the model.",
+            match=r"The provided prompt has more tokens than the window of the model\.",
         ):
             _TiktokenBatcher.from_config(invalid_test_config)

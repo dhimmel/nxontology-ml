@@ -46,7 +46,8 @@ def read_training_data(
     # Consistent shuffling (i.e. sort by hash)
     z = list(zip(labelled_nodes, labels, strict=True))
     z.sort(key=lambda nl: sha256(nl[0].encode()).hexdigest())
-    labelled_nodes, labels = zip(*z, strict=True)  # type: ignore[assignment]
+    labelled_nodes = [node for node, _ in z]
+    labels = [label for _, label in z]
 
     if take:
         labelled_nodes = labelled_nodes[:take]

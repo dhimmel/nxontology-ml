@@ -3,7 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 import pandas as pd
-from sklearn.base import TransformerMixin
+from sklearn.base import BaseEstimator, TransformerMixin
 from sklearn.decomposition import PCA
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis as LDA
 from tqdm import tqdm
@@ -21,7 +21,7 @@ from nxontology_ml.text_embeddings.embeddings_model import (
 np.random.seed(seed=42)
 
 
-class TextEmbeddingsTransformer(TransformerMixin):  # type: ignore[misc]
+class TextEmbeddingsTransformer(TransformerMixin, BaseEstimator):
     """
     Fetches text embedding for each node and by default apply dimensionality reduction on the output.
     Note: CatBoost has building dimensionality reduction, but haven't tried it yet
@@ -34,7 +34,7 @@ class TextEmbeddingsTransformer(TransformerMixin):  # type: ignore[misc]
         pca: PCA | None,
         embedding_model: AutoModelEmbeddings,
         max_workers: int | None = None,
-    ):
+    ) -> None:
         self._enabled = enabled
         self._lda = lda
         self._pca = pca
@@ -67,16 +67,15 @@ class TextEmbeddingsTransformer(TransformerMixin):  # type: ignore[misc]
             # If some dimensionality reduction technique is used, we discard the full length vectors
             del text_embeddings["te"]
 
-        named_text_embeddings = []
         keys = list(text_embeddings.keys())
-        for zipped_vecs in zip(*text_embeddings.values(), strict=True):
-            named_text_embeddings.append(
-                {
-                    f"{prefix}_{i}": x
-                    for prefix, vec in zip(keys, zipped_vecs, strict=True)
-                    for i, x in enumerate(vec)
-                }
-            )
+        named_text_embeddings = [
+            {
+                f"{prefix}_{i}": x
+                for prefix, vec in zip(keys, zipped_vecs, strict=True)
+                for i, x in enumerate(vec)
+            }
+            for zipped_vecs in zip(*text_embeddings.values(), strict=True)
+        ]
 
         X.num_features = pd.concat(
             [X.num_features, pd.DataFrame(named_text_embeddings)], axis=1

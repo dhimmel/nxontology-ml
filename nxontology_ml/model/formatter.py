@@ -1,6 +1,5 @@
 import catboost
 import numpy as np
-import pandas as pd
 from catboost import FeaturesData
 
 from nxontology_ml.sklearn_transformer import NodeFeatures, NoFitTransformer
@@ -8,7 +7,7 @@ from nxontology_ml.sklearn_transformer import NodeFeatures, NoFitTransformer
 MODEL_SEED = 42
 
 
-class CatBoostDataFormatter(NoFitTransformer[pd.DataFrame, catboost.FeaturesData]):
+class CatBoostDataFormatter(NoFitTransformer[NodeFeatures, catboost.FeaturesData]):
     def transform(
         self, X: NodeFeatures, copy: bool | None = None
     ) -> catboost.FeaturesData:
