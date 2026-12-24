@@ -63,6 +63,8 @@ def test_caching(nxo: NXOntology[str], tmp_path: Path) -> None:
     vec = ame.embed_node(nxo.node_info(test_node))
     assert np.equal(vec, np.array([42]))
     assert dict(ame._counter) == {"AutoModelEmbeddings/CACHE_MISS": 1}
+    assert isinstance(model_mock.tokenizer, Mock)
+    assert model_mock.tokenizer.call_args.kwargs["max_length"] == 512
     vec2 = ame.embed_node(nxo.node_info(test_node))
     assert np.equal(vec2, np.array([42]))
     assert dict(ame._counter) == {
