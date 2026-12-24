@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import cast
 from unittest.mock import Mock
 
 import numpy as np
@@ -38,8 +39,8 @@ def test_caching(nxo: NXOntology[str], tmp_path: Path) -> None:
             if self._tokenizer is None:
                 mock = Mock(spec=PreTrainedTokenizerBase)
                 mock.return_value = {}
-                self._tokenizer = mock  # type: ignore[assignment]
-            return self._tokenizer
+                self._tokenizer = mock
+            return cast(PreTrainedTokenizerBase, self._tokenizer)
 
         @property
         def model(self) -> PreTrainedModel:
@@ -48,8 +49,8 @@ def test_caching(nxo: NXOntology[str], tmp_path: Path) -> None:
                 model_output = Mock(spec=ModelOutput)
                 model_output.pooler_output = torch.Tensor([42])
                 mock.return_value = model_output
-                self._model = mock  # type: ignore[assignment]
-            return self._model
+                self._model = mock
+            return cast(PreTrainedModel, self._model)
 
     # Actual test
     model_mock = AutoModelMock(DEFAULT_EMBEDDING_MODEL)

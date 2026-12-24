@@ -4,7 +4,7 @@ import time
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from enum import Enum, auto
 from pathlib import Path
 from typing import Any
@@ -37,7 +37,7 @@ All the code below is to help save useful information about train model
 METADATA_FILENAME = "metadata.json"
 
 
-class CustomMetrics(str, Enum):
+class CustomMetrics(str, Enum):  # noqa: UP042
     REPORT = auto()
     BIASED_REPORT = auto()
     ROC_AUC = auto()
@@ -46,13 +46,13 @@ class CustomMetrics(str, Enum):
     BIASED_MAE = auto()
 
 
-class StratifiedKFoldConfig(BaseModel):  # type: ignore[misc]
+class StratifiedKFoldConfig(BaseModel):
     n_splits: int
     shuffle: bool
     random_state: int
 
 
-class ModelMetadata(BaseModel):  # type: ignore[misc]
+class ModelMetadata(BaseModel):
     """
     Container to organize all the relevant metadata about a model.
     (Useful for experiment tracking over time )
@@ -93,10 +93,10 @@ class ModelMetadataBuilder:
     _version: str = "1.0"  # Semver for the metadata schema
 
     def __init__(self, experiment: ModelConfig) -> None:
-        assert (
-            experiment.name.isidentifier()
-        ), f"Invalid experiment name: {experiment.name}"  # Used as a dirname
-        self._start_time = datetime.utcnow()
+        assert experiment.name.isidentifier(), (
+            f"Invalid experiment name: {experiment.name}"
+        )  # Used as a dirname
+        self._start_time = datetime.now(UTC).replace(tzinfo=None)
         self._experiment = experiment
 
     def get_model_dir(self, check_for_duplicates: bool = True) -> Path:
@@ -106,7 +106,7 @@ class ModelMetadataBuilder:
         if check_for_duplicates:
             for d in experiment_dir.iterdir():
                 name = d.parts[-1]
-                date, time_, exp_name = name.split("_", maxsplit=2)
+                _date, _time, exp_name = name.split("_", maxsplit=2)
                 if exp_name == experiment_name:
                     raise ValueError(
                         f"An experiment `{name}` already exists in `{experiment_dir.relative_to(ROOT_DIR)}`. Please rename the current experiment."
@@ -160,7 +160,7 @@ class ModelMetadataBuilder:
         self,
         model: CatBoostClassifier,
         X_test_transform: FeaturesData,
-        y_test: np.array,
+        y_test: np.ndarray,
     ) -> None:
         y_test_true = np.array([one_h_enc[y] for y in y_test])
         y_pred = model.predict(data=Pool(data=X_test_transform))
@@ -223,7 +223,8 @@ class ModelMetadataBuilder:
         print(f"Writing model metadata to: {metadata_file}")
 
         class CustomJSONEncoder(json.JSONEncoder):
-            def default(self, obj: Any) -> Any:
+            def default(self, o: Any) -> Any:
+                obj = o
                 # Nested cases
                 if isinstance(obj, dict):
                     return {k: self.default(v) for k, v in obj.items()}
@@ -420,11 +421,10 @@ def extract_feature_importance(
         sum_weights = sum(feature_importance.values())
         grouped_feature_importance: dict[str, float] = defaultdict(float)
         for fn, w in feature_importance.items():
-            for fg in feature_groups:
-                if re.match(fg.pattern, fn):
-                    fn = fg.name
-                    break
-            grouped_feature_importance[fn] += w / sum_weights
+            group = next(
+                (fg.name for fg in feature_groups if re.match(fg.pattern, fn)), fn
+            )
+            grouped_feature_importance[group] += w / sum_weights
 
         df = pd.DataFrame(
             [
@@ -440,8 +440,6 @@ def extract_feature_importance(
 
     # Sort by median importance
     median_importance = out_df.groupby("feature")["importance"].median().to_dict()
-    out_df = out_df.sort_values(
+    return out_df.sort_values(
         by="feature", key=lambda e: e.apply(median_importance.get), ascending=False
     )
-
-    return out_df

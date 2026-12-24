@@ -1,8 +1,7 @@
 import logging
 
 from catboost import CatBoostClassifier, Pool
-from sklearn.pipeline import make_pipeline
-from transformers import Pipeline
+from sklearn.pipeline import Pipeline, make_pipeline
 
 from experimentation.metadata_helpers import ModelMetadataBuilder
 from nxontology_ml.data import read_training_data

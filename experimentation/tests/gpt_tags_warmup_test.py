@@ -1,7 +1,7 @@
 from experimentation.gpt_tags_warmup import warmup_gpt_tags
 from nxontology_ml.gpt_tagger import TaskConfig
 from nxontology_ml.gpt_tagger.tests._utils import mk_test_gpt_tagger
-from nxontology_ml.gpt_tagger.tests.conftest import precision_config  # noqa
+from nxontology_ml.gpt_tagger.tests.conftest import precision_config  # noqa: F401
 
 
 def test_warmup_gpt_tags(precision_config: TaskConfig) -> None:  # noqa: F811

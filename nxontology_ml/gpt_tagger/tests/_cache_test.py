@@ -36,10 +36,12 @@ def test_main(precision_config: TaskConfig) -> None:
 
 
 def test_LazyLSM() -> None:
-    with TemporaryDirectory() as tmpdir:
-        with LazyLSM(filename=tmpdir + "/test.ldb") as llsm:
-            assert len(llsm) == 0
-            llsm["foo"] = "bar"
-            assert len(llsm) == 1
-            del llsm["foo"]
-            assert len(llsm) == 0
+    with (
+        TemporaryDirectory() as tmpdir,
+        LazyLSM(filename=tmpdir + "/test.ldb") as llsm,
+    ):
+        assert len(llsm) == 0
+        llsm["foo"] = "bar"
+        assert len(llsm) == 1
+        del llsm["foo"]
+        assert len(llsm) == 0

@@ -29,7 +29,7 @@ def sampled_nxo() -> NXOntology[str]:
 @pytest.fixture
 def tagger(precision_config: TaskConfig) -> GptTagger:
     expected_req = read_test_resource("precision_payload.json")
-    stub_resp = Response(**json.loads(read_test_resource("precision_resp.json")))  # type: ignore[misc]
+    stub_resp = Response(**json.loads(read_test_resource("precision_resp.json")))
     return mk_test_gpt_tagger(
         config=precision_config,
         stub_content={expected_req: stub_resp},

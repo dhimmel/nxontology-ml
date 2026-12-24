@@ -43,7 +43,7 @@ class GptTagger:
         batcher: _TiktokenBatcher,
         config: TaskConfig,
         counter: Counter[str],
-    ):
+    ) -> None:
         """
         Intended to get constructed using cls.from_config(config)
         """
@@ -87,7 +87,9 @@ class GptTagger:
         resp = self._chat_completion_middleware.create(records)
 
         for k, v in resp["usage"].items():
-            self._counter[f"ChatCompletion/{k}"] += v  # type: ignore
+            # newer API responses also nest details, which are not counts
+            if isinstance(v, int):
+                self._counter[f"ChatCompletion/{k}"] += v
 
         for choice in resp["choices"]:
             finish_reason = choice.get("finish_reason", "")
@@ -111,10 +113,10 @@ class GptTagger:
                 _, choice_content = choice_content.split(
                     sep=self._config.end_of_cot_marker, maxsplit=2
                 )
-            for node_id, label in parse_model_output(
+            for node_id, raw_label in parse_model_output(
                 choice_content.strip().splitlines()
             ):
-                label = label.lower()
+                label = raw_label.lower()
                 if (
                     self._config.allowed_labels
                     and label not in self._config.allowed_labels

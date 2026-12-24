@@ -6,7 +6,7 @@ from pathlib import Path
 from types import TracebackType
 from typing import Any, ParamSpecKwargs
 
-from lsm import LSM
+from lsm import LSM  # ty: ignore[import-not-found] extension without stubs
 
 from nxontology_ml.gpt_tagger._models import TaskConfig
 from nxontology_ml.gpt_tagger._utils import config_to_cache_namespace, counter_or_empty
@@ -30,7 +30,7 @@ class _Cache:
         counter: Counter[str],
         namespace: str = "",
         key_hash_fn: str | None = None,
-    ):
+    ) -> None:
         """
         Intended to get constructed using cls.from_config(config)
         """
@@ -90,7 +90,7 @@ class LazyLSM(MutableMapping[str, bytes], AbstractContextManager[Any]):
     Note: LSM has an open_database parameter but it appears broken
     """
 
-    def __init__(self, filename: str, **kwargs: ParamSpecKwargs):
+    def __init__(self, filename: str, **kwargs: ParamSpecKwargs) -> None:
         self._lsm: LSM | None = None
         self._filename = filename
         self._lsm_kwargs = kwargs
@@ -112,11 +112,15 @@ class LazyLSM(MutableMapping[str, bytes], AbstractContextManager[Any]):
 
     def __getitem__(self, __k: str) -> bytes:
         self.__open_db()
-        return self._lsm.__getitem__(__k)  # type: ignore
+        assert self._lsm
+        value: bytes = self._lsm.__getitem__(__k)
+        return value
 
     def __iter__(self) -> Iterator[str]:
         self.__open_db()
-        return self._lsm.__iter__()  # type: ignore
+        assert self._lsm
+        keys: Iterator[str] = self._lsm.__iter__()
+        return keys
 
     def __len__(self) -> int:
         if not Path(self._filename).exists():

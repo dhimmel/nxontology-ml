@@ -6,6 +6,7 @@ from copy import copy
 from os import _Environ
 from pathlib import Path
 from string import Formatter
+from typing import Any, cast
 
 import dotenv
 import openai
@@ -24,7 +25,7 @@ from nxontology_ml.gpt_tagger._utils import (
 )
 from nxontology_ml.utils import ROOT_DIR
 
-CREATE_FN_TYPE = Callable[[ChatCompletionsPayload], Response]
+CREATE_FN_TYPE = Callable[..., Response]
 
 
 class _ChatCompletionMiddleware:
@@ -47,7 +48,7 @@ class _ChatCompletionMiddleware:
         create_fn: CREATE_FN_TYPE,
         logs_path: Path | None,
         counter: Counter[str],
-    ):
+    ) -> None:
         """
         Intended to get constructed using cls.from_config(config)
         """
@@ -69,7 +70,7 @@ class _ChatCompletionMiddleware:
         self._counter["ChatCompletion/records_processed"] += len(record_list)
         logging.debug(f"Sending {len(record_list)} to OpenAI's ChatCompletion API")
         log_json_if_enabled(self._logs_path, "requests", payload)
-        resp = self._create_fn(**payload)  # type: ignore
+        resp = self._create_fn(**payload)
         log_json_if_enabled(self._logs_path, "responses", resp)
         # FIXME: Would we want to support async io?
         return resp
@@ -85,10 +86,18 @@ class _ChatCompletionMiddleware:
         Builder class from config
         Env is exposed because OpenAI's SDK implicitly depends on the API key
         """
-        openai.api_key = env.get(OPENAI_API_KEY, None) or dotenv.get_key(
+        api_key = env.get(OPENAI_API_KEY, None) or dotenv.get_key(
             dotenv_path=ROOT_DIR / ".env",
             key_to_get=OPENAI_API_KEY,
         )
+
+        def create_fn(**payload: Any) -> Response:
+            # create the client on use, since it requires an API key
+            completion = openai.OpenAI(api_key=api_key).chat.completions.create(
+                **payload
+            )
+            return cast(Response, completion.model_dump())
+
         partial_payload = ChatCompletionsPayload(
             model=config.openai_model_name,
             messages=[ChatCompletionMessage(role="user", content="__PLACEHOLDER__")],
@@ -104,7 +113,7 @@ class _ChatCompletionMiddleware:
         return cls(
             partial_payload=partial_payload,
             prompt_template=config.prompt_path.read_text(),
-            create_fn=openai.ChatCompletion.create,
+            create_fn=create_fn,
             logs_path=config.logs_path,
             counter=counter_or_empty(counter),
         )

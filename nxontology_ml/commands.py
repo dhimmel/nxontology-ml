@@ -7,7 +7,7 @@ from fire import Fire
 
 def cli(fire_fn: Callable[[Mapping[str, Any]], None] = Fire) -> None:
     """
-    Run like `poetry run nxontology_ml`
+    Run like `uv run nxontology_ml`
     """
     logging.basicConfig()
     logging.getLogger().setLevel(logging.INFO)

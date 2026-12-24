@@ -1,13 +1,13 @@
 from abc import ABC, abstractmethod
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from typing import Any, Generic, TypeVar
+from typing import Any
 
 import numpy as np
 import pandas as pd
 from nxontology.node import NodeInfo
 from pandas.core.dtypes.base import ExtensionDtype
-from sklearn.base import TransformerMixin
+from sklearn.base import BaseEstimator, TransformerMixin
 from tqdm import tqdm
 
 
@@ -29,11 +29,7 @@ class NodeFeatures:
         return len(self.nodes)
 
 
-T = TypeVar("T")
-U = TypeVar("U")
-
-
-class NoFitTransformer(TransformerMixin, Generic[T, U], ABC):  # type: ignore[misc]
+class NoFitTransformer[T, U](TransformerMixin, BaseEstimator, ABC):
     """
     Transformer with a no-op fit function
     """
@@ -43,9 +39,12 @@ class NoFitTransformer(TransformerMixin, Generic[T, U], ABC):  # type: ignore[mi
     ) -> "NoFitTransformer[T, U]":
         return self  # Noop
 
+    def __sklearn_is_fitted__(self) -> bool:
+        return True
+
     @abstractmethod
     def transform(self, X: T, copy: bool | None = None) -> U:
-        raise NotImplementedError()  # pragma: no cover
+        raise NotImplementedError  # pragma: no cover
 
 
 class DataFrameFnTransformer(NoFitTransformer[NodeFeatures, NodeFeatures]):
@@ -55,13 +54,13 @@ class DataFrameFnTransformer(NoFitTransformer[NodeFeatures, NodeFeatures]):
 
     def __init__(
         self,
-        num_features_fn: Callable[[NodeInfo[str]], np.array] | None = None,
+        num_features_fn: Callable[[NodeInfo[str]], np.ndarray] | None = None,
         num_features_names: list[str] | None = None,
         num_feature_dtype: ExtensionDtype | None = None,
-        cat_features_fn: Callable[[NodeInfo[str]], np.array] | None = None,
+        cat_features_fn: Callable[[NodeInfo[str]], np.ndarray] | None = None,
         cat_features_names: list[str] | None = None,
         enabled: bool = True,
-    ):
+    ) -> None:
         self._num_features_fn = num_features_fn
         self._num_features_names = num_features_names
         self._num_feature_dtype = num_feature_dtype
@@ -75,13 +74,14 @@ class DataFrameFnTransformer(NoFitTransformer[NodeFeatures, NodeFeatures]):
         if self._num_features_fn:
             assert self._num_features_names
 
-            vecs: list[np.array] = []
-            for node in tqdm(
-                X.nodes,
-                desc=f"{self.__class__.__name__}: Computing num features",
-                delay=5,
-            ):
-                vecs.append(self._num_features_fn(node))
+            vecs = [
+                self._num_features_fn(node)
+                for node in tqdm(
+                    X.nodes,
+                    desc=f"{self.__class__.__name__}: Computing num features",
+                    delay=5,
+                )
+            ]
 
             new_features = pd.DataFrame(
                 data=vecs,
@@ -91,13 +91,14 @@ class DataFrameFnTransformer(NoFitTransformer[NodeFeatures, NodeFeatures]):
             X.num_features = pd.concat([X.num_features, new_features], axis=1)
         if self._cat_features_fn:
             assert self._cat_features_names
-            cat_vecs: list[np.array] = []
-            for node in tqdm(
-                X.nodes,
-                desc=f"{self.__class__.__name__}: Computing cat features",
-                delay=5,
-            ):
-                cat_vecs.append(self._cat_features_fn(node))
+            cat_vecs = [
+                self._cat_features_fn(node)
+                for node in tqdm(
+                    X.nodes,
+                    desc=f"{self.__class__.__name__}: Computing cat features",
+                    delay=5,
+                )
+            ]
             new_features = pd.DataFrame(
                 data=cat_vecs,
                 columns=self._cat_features_names,

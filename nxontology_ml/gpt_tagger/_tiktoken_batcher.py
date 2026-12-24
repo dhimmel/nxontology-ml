@@ -20,7 +20,7 @@ class _TiktokenBatcher:
         tiktoken_encoding: Encoding,
         record_buffer: list[str] | None = None,
         token_initial_cnt: int = 0,
-    ):
+    ) -> None:
         """
         Intended to get constructed using cls.from_config(config)
 
@@ -56,7 +56,7 @@ class _TiktokenBatcher:
         Returns:
             Content of the flushed buffer
         """
-        old_buffer = self._record_buffer
+        old_buffer: list[str] = self._record_buffer
         self._record_buffer = []
         self._buffer_token_cnt = 0
         if next_record:
@@ -92,7 +92,7 @@ class _TiktokenBatcher:
     def from_config(cls, config: TaskConfig) -> "_TiktokenBatcher":
         tiktoken_encoding = tiktoken.encoding_for_model(config.openai_model_name)
         prompt_token_cnt = len(tiktoken_encoding.encode(config.prompt_path.read_text()))
-        assert 0.0 < config.prompt_token_ratio < 1.0, print(
+        assert 0.0 < config.prompt_token_ratio < 1.0, (
             f"Wrong {config.prompt_token_ratio=} value."
         )
         max_token_cnt = (

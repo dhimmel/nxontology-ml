@@ -56,6 +56,7 @@ def test_fetch_labels_cached(precision_config: TaskConfig) -> None:
     assert tagger.get_metrics() == Counter({"Cache/get": 2, "Cache/hits": 2})
 
 
+@pytest.mark.filterwarnings("ignore:Node .* was duplicated:UserWarning")
 def test_fetch_many_records(precision_config: TaskConfig) -> None:
     # Disable caching
     class PassthroughDict(dict[str, bytes]):
@@ -69,7 +70,7 @@ def test_fetch_many_records(precision_config: TaskConfig) -> None:
         r["choices"][0]["message"]["content"] = "\n".join(
             ["id|precision"] + ["DOID:0050890|medium"] * n
         )
-        return Response(r)  # type: ignore
+        return Response(r)
 
     # Need the responses to match the size of the requests
     tagger._chat_completion_middleware._create_fn = Mock(
@@ -119,7 +120,7 @@ def test_from_config(precision_config: TaskConfig) -> None:
 
 
 def test_resp_truncated(precision_config: TaskConfig) -> None:
-    stub_resp = Response(**json.loads(read_test_resource("precision_resp.json")))  # type: ignore[misc]
+    stub_resp = Response(**json.loads(read_test_resource("precision_resp.json")))
     assert stub_resp["choices"][0]["finish_reason"] == "stop"
     stub_resp["choices"][0]["finish_reason"] = "length"  # Simulate resp truncation
     expected_req = read_test_resource("precision_payload.json")
@@ -146,7 +147,7 @@ def _assert_user_warning_starts_with(warn: WarningMessage, s: str) -> None:
 
 def test_resp_id_mismatch(precision_config: TaskConfig) -> None:
     expected_req = read_test_resource("mismatch_payload.json")
-    stub_resp = Response(**json.loads(read_test_resource("mismatch_resp.json")))  # type: ignore[misc]
+    stub_resp = Response(**json.loads(read_test_resource("mismatch_resp.json")))
     tagger = mk_test_gpt_tagger(
         config=precision_config,
         stub_content={expected_req: stub_resp},
@@ -168,7 +169,7 @@ def test_resp_id_mismatch(precision_config: TaskConfig) -> None:
             wrong_label_node,
         ]
     ]
-    with pytest.warns() as warns:
+    with pytest.warns() as warns:  # noqa: PT031
         output = list(tagger.fetch_labels(nodes))
         expected_output = [
             LabelledNode(node_efo_id="DOID:0050890", labels=["medium", "high"])
@@ -177,23 +178,27 @@ def test_resp_id_mismatch(precision_config: TaskConfig) -> None:
 
         # Verify warnings
         assert len(warns) == 7
-        warns = sorted(warns, key=lambda w: w.message.args[0])  # type: ignore
+        sorted_warns = sorted(warns, key=lambda w: str(w.message))
         _assert_user_warning_starts_with(
-            warns[0], "Label 'na' does not belong to `allowed_labels`."
+            sorted_warns[0], "Label 'na' does not belong to `allowed_labels`."
         )
         _assert_user_warning_starts_with(
-            warns[1], "Node EFO:0000206 was part of this output but shouldn't be."
+            sorted_warns[1],
+            "Node EFO:0000206 was part of this output but shouldn't be.",
         )
         _assert_user_warning_starts_with(
-            warns[2], "Node EFO:0006792 was part of this output but shouldn't be."
+            sorted_warns[2],
+            "Node EFO:0006792 was part of this output but shouldn't be.",
         )
         _assert_user_warning_starts_with(
-            warns[3], "Node EFO:0006793 missing from some choices"
+            sorted_warns[3], "Node EFO:0006793 missing from some choices"
         )
         _assert_user_warning_starts_with(
-            warns[4], "Node EFO:0006794 missing from response"
+            sorted_warns[4], "Node EFO:0006794 missing from response"
         )
-        _assert_user_warning_starts_with(warns[5], "Node EFO:0006795 was duplicated")
         _assert_user_warning_starts_with(
-            warns[6], "Node EFO:0006796 missing from some choices"
+            sorted_warns[5], "Node EFO:0006795 was duplicated"
+        )
+        _assert_user_warning_starts_with(
+            sorted_warns[6], "Node EFO:0006796 missing from some choices"
         )

@@ -87,4 +87,3 @@ Or it can be persisted in the root folder's `.env` file:
 echo 'OPENAI_API_KEY="sk-XXX"' >> .env
 ```
 Note: `.env` files are gitignored.
-

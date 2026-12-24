@@ -69,7 +69,7 @@ def predict(
                 "proba_medium": probas[1],
                 "proba_low": probas[2],
                 "efo_label": nxo.node_info(node_id).data["efo_label"],
-                "rs_classification": training_set_labels.get(node_id, None),
+                "rs_classification": training_set_labels.get(node_id),
             }
             for node_id, label, probas in zip(
                 target_nodes, target_labels, target_probas, strict=True

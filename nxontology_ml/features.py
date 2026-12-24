@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 import numpy as np
 import pandas as pd
 from nxontology import NXOntology
@@ -29,7 +31,7 @@ _len_fields = ["parents", "roots", "children", "leaves"]
 _feature_names = _metric_fields + [f"n_{f}" for f in _len_fields]
 
 
-def _node_info_features(n: NodeInfo[str]) -> np.array:
+def _node_info_features(n: NodeInfo[str]) -> np.ndarray:
     features = [getattr(n, f) for f in _metric_fields] + [
         len(getattr(n, f)) for f in _len_fields
     ]
@@ -45,7 +47,7 @@ class NodeInfoFeatures(DataFrameFnTransformer):
 
 
 class PrepareNodeFeatures(NoFitTransformer[list[str], NodeFeatures]):
-    def __init__(self, nxo: NXOntology[str] | None = None):
+    def __init__(self, nxo: NXOntology[str] | None = None) -> None:
         self._nxo = nxo or get_efo_otar_slim()
 
     def transform(self, X: list[str], copy: bool | None = None) -> NodeFeatures:
@@ -66,16 +68,18 @@ class SubsetsFeatures(DataFrameFnTransformer):
             enabled=enabled,
         )
 
-    FILTERED_SUBSETS = [
+    FILTERED_SUBSETS: ClassVar[list[str]] = [
         "mondo#disease_grouping",
         "mondo#gard_rare",
         "mondo#ordo_etiological_subtype",
         "mondo#ordo_group_of_disorders",
     ]
-    FILTERED_SUBSETS_IDX = {s: i for i, s in enumerate(FILTERED_SUBSETS)}
+    FILTERED_SUBSETS_IDX: ClassVar[dict[str, int]] = {
+        s: i for i, s in enumerate(FILTERED_SUBSETS)
+    }
 
     @classmethod
-    def _subset_features(cls, n: NodeInfo[str]) -> np.array:
+    def _subset_features(cls, n: NodeInfo[str]) -> np.ndarray:
         features = np.zeros(len(cls.FILTERED_SUBSETS), dtype=np.uint8)
         subsets: list[str] | None = n.data.get("subsets", None)
         if subsets and len(subsets) > 0:
@@ -98,7 +102,7 @@ class TherapeuticAreaFeatures(DataFrameFnTransformer):
      - https://github.com/related-sciences/nxontology-ml/pull/31#discussion_r1333561764
     """
 
-    THERAPEUTIC_AREA = {
+    THERAPEUTIC_AREA: ClassVar[dict[str, str]] = {
         "EFO:0000319": "cardiovascular_disease",
         "EFO:0000540": "immune_system_disease",
         "EFO:0000618": "nervous_system_disease",
@@ -120,7 +124,9 @@ class TherapeuticAreaFeatures(DataFrameFnTransformer):
         "OTAR:0000018": "genetic_familial_or_congenital_disease",
         "OTAR:0000020": "nutritional_or_metabolic_disease",
     }
-    THERAPEUTIC_AREA_IDX = {ta: i for i, ta in enumerate(THERAPEUTIC_AREA.keys())}
+    THERAPEUTIC_AREA_IDX: ClassVar[dict[str, int]] = {
+        ta: i for i, ta in enumerate(THERAPEUTIC_AREA.keys())
+    }
 
     def __init__(self, enabled: bool = True) -> None:
         super().__init__(
@@ -131,7 +137,7 @@ class TherapeuticAreaFeatures(DataFrameFnTransformer):
         )
 
     @classmethod
-    def _ta_features(cls, n: NodeInfo[str]) -> np.array:
+    def _ta_features(cls, n: NodeInfo[str]) -> np.ndarray:
         features = np.zeros(len(cls.THERAPEUTIC_AREA), dtype=np.uint8)
         for r in n.roots:
             idx = cls.THERAPEUTIC_AREA_IDX.get(r, None)
